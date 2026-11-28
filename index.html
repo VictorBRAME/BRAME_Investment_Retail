@@ -70,6 +70,12 @@ th.fc{border-bottom-color:var(--fc)}
 th.fc small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
 td.fc{font-style:italic}
 .fc-key{color:var(--fc);font-weight:600}
+/* conviction level: 1 = highest; one hue in three shades, deliberately not green/red */
+.cv{display:inline-block;min-width:1.9em;padding:1px 8px;border-radius:10px;font-weight:600;font-size:.85rem;text-align:center}
+.cv1{background:#1b4b7a;color:#fff}
+.cv2{background:#7f9fc0;color:#fff}
+.cv3{background:#dbe4ee;color:#1b4b7a}
+td.cvc{text-align:center}
 .buy{color:var(--pos);font-weight:600}
 .sell{color:var(--neg);font-weight:600}
 footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
@@ -112,7 +118,7 @@ footer p{margin:0 0 10px}
     <dl class="kpis" id="hstats"></dl>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Security</th><th>Exchange</th><th>Currency</th><th class="num">Weight</th><th class="num">Avg. cost</th><th class="num">Market price</th><th class="num">Return</th><th class="num fc"><small>Forecast</small>Target</th><th class="num fc"><small>Forecast</small>Upside</th></tr></thead>
+        <thead><tr><th>Security</th><th>Exchange</th><th>Currency</th><th class="num">Weight</th><th class="num">Avg. cost</th><th class="num">Market price</th><th class="num">Return</th><th class="num fc"><small>Forecast</small>Target</th><th class="num fc"><small>Forecast</small>Upside</th><th style="text-align:center"><small style="display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">Author's view</small>Conviction</th></tr></thead>
         <tbody id="hold-body"></tbody>
       </table>
     </div>
@@ -334,10 +340,10 @@ document.querySelectorAll(".periods button").forEach(btn => btn.addEventListener
 }));
 
 function renderHoldings(h, tg) {
-  const T = (tg && tg.targets) || {};
+  const T = (tg && tg.targets) || {}, C = (tg && tg.conviction) || {};
   if (!h.positions.length) {
     $("#hstats").innerHTML = "";
-    $("#hold-body").innerHTML = `<tr><td colspan="9" class="muted">No positions yet.</td></tr>`;
+    $("#hold-body").innerHTML = `<tr><td colspan="10" class="muted">No positions yet.</td></tr>`;
     $("#hold-note").textContent = "";
     return;
   }
@@ -349,10 +355,12 @@ function renderHoldings(h, tg) {
     <td class="w num">${nf(p.weight)}%</td>
     <td class="num">${nf(p.avg_cost, 2)}</td><td class="num">${nf(p.price, 2)}</td>
     <td class="num ${p.return_pct >= 0 ? "pos" : "neg"}">${pct(p.return_pct)}</td>
-    ${T[p.ticker] ? `<td class="num fc">${nf(T[p.ticker], 2)}</td><td class="num fc">${pct((T[p.ticker] / p.price - 1) * 100)}</td>` : `<td class="fc"></td><td class="fc"></td>`}</tr>`).join("") +
-    `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td class="fc"></td><td class="fc"></td></tr>`;
+    ${T[p.ticker] ? `<td class="num fc">${nf(T[p.ticker], 2)}</td><td class="num fc">${pct((T[p.ticker] / p.price - 1) * 100)}</td>` : `<td class="fc"></td><td class="fc"></td>`}
+    <td class="cvc">${C[p.ticker] ? `<span class="cv cv${C[p.ticker]}" title="Conviction level ${C[p.ticker]} of 3">${C[p.ticker]}</span>` : ""}</td></tr>`).join("") +
+    `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td class="fc"></td><td class="fc"></td><td></td></tr>`;
   $("#hold-note").innerHTML = `As of ${fmtDate(h.updated)}. Market price is the closing price on that date. Weights are a percentage of net asset value. Return is the unrealized price return in each security’s own currency and excludes currency effects.` +
-    (tg && tg.as_of ? ` <span class="fc-key">Columns in purple are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, set on ${fmtDate(tg.as_of)} in the share’s own currency, and the upside is the gap between that target and the market price. Targets may never be reached.` : "");
+    (tg && tg.as_of ? ` <span class="fc-key">Columns in purple are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, set on ${fmtDate(tg.as_of)} in the share’s own currency, and the upside is the gap between that target and the market price. Targets may never be reached.` : "") +
+    (Object.keys(C).length ? ` <strong>Conviction</strong> is the author’s own level of conviction in each position, from 1 (highest) to 3. It describes the author’s view of their own holdings: it is not a recommendation to buy, nor an order in which to buy. The author holds all these shares and may sell them at any time, and some of them trade in small volumes, so prices can move sharply.` : "");
 }
 
 let mv = [], filter = "all";
@@ -376,7 +384,7 @@ fetch("performance.json").then(r => r.json()).then(renderPerf)
 Promise.all([fetch("holdings.json").then(r => r.json()),
              fetch("targets.json").then(r => r.json()).catch(() => null)])
   .then(([h, tg]) => renderHoldings(h, tg))
-  .catch(e => { console.error(e); $("#hold-body").innerHTML = `<tr><td colspan="9" class="muted">Holdings are currently unavailable.</td></tr>`; });
+  .catch(e => { console.error(e); $("#hold-body").innerHTML = `<tr><td colspan="10" class="muted">Holdings are currently unavailable.</td></tr>`; });
 fetch("movements.json").then(r => r.json()).then(d => { mv = d; renderMv(); })
   .catch(e => { console.error(e); $("#mv-body").innerHTML = `<tr><td colspan="4" class="muted">Movements are currently unavailable.</td></tr>`; });
 </script>

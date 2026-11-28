@@ -8,5 +8,14 @@
   "RE4": 1.1,
   "ENOG": 13,
   "EC": 270
+ },
+ "conviction": {
+  "VK": 1,
+  "MAU": 1,
+  "SER": 1,
+  "ENOG": 2,
+  "RE4": 2,
+  "EC": 3,
+  "QES": 3
  }
 }
