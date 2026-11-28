@@ -126,6 +126,7 @@ footer p{margin:0 0 10px}
       </table>
     </div>
     <p class="small cv-legend" id="cv-legend" hidden><span class="muted">Author’s conviction:</span> <span class="tk cv1">Level 1 · highest</span> <span class="tk cv2">Level 2</span> <span class="tk cv3">Level 3</span></p>
+    <p class="muted small" id="cv-note" hidden>The differences between levels are small. All positions have broadly similar weights in the portfolio, which shows that the author’s conviction is close across all of them: the levels only rank them relative to one another.</p>
     <p class="muted small note" id="hold-note"></p>
   </section>
 
@@ -361,7 +362,7 @@ function renderHoldings(h, tg) {
     <td class="num ${p.return_pct >= 0 ? "pos" : "neg"}">${pct(p.return_pct)}</td>
     ${T[p.ticker] ? `<td class="num fc">${nf(T[p.ticker], 2)}</td><td class="num fc">${pct((T[p.ticker] / p.price - 1) * 100)}</td>` : `<td class="fc"></td><td class="fc"></td>`}</tr>`).join("") +
     `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td></td><td></td></tr>`;
-  $("#cv-legend").hidden = !Object.keys(C).length;
+  $("#cv-legend").hidden = $("#cv-note").hidden = !Object.keys(C).length;
   $("#hold-note").innerHTML = `As of ${fmtDate(h.updated)}. Market price is the closing price on that date. Weights are a percentage of net asset value. Return is the unrealized price return in each security’s own currency and excludes currency effects.` +
     (tg && tg.as_of ? ` <span class="fc-key">Columns shaded in blue are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, set on ${fmtDate(tg.as_of)} in the share’s own currency, and the upside is the gap between that target and the market price. Targets may never be reached.` : "") +
     (Object.keys(C).length ? ` The coloured box around each ticker shows the author’s own level of conviction in that position, from 1 (highest) to 3. It describes the author’s view of their own holdings: it is not a recommendation to buy, nor an order in which to buy. The author holds all these shares and may sell them at any time, and some of them trade in small volumes, so prices can move sharply.` : "");
