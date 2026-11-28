@@ -65,7 +65,11 @@ td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:t
 th.num,td.num{text-align:right}
 td.w{white-space:nowrap}
 /* forecast columns (price target, upside): own colour so they are not read as actual results */
-th.fc,td.fc{background:var(--fc-bg);color:var(--fc);padding-left:12px;padding-right:12px}
+th.fc,td.fc{background:var(--fc-bg);color:var(--fc);padding-left:8px;padding-right:8px}
+/* holdings table: tighter so it fits the page width without a horizontal scrollbar */
+#holdings table{font-size:.9rem}
+#holdings th{white-space:normal;padding-right:10px;vertical-align:bottom}
+#holdings td{padding-right:10px}
 th.fc{border-bottom-color:var(--fc)}
 th.fc small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
 td.fc{font-style:italic}
@@ -364,8 +368,8 @@ function renderHoldings(h, tg) {
     `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td></td><td></td></tr>`;
   $("#cv-legend").hidden = $("#cv-note").hidden = !Object.keys(C).length;
   $("#hold-note").innerHTML = `<p>Market price is the latest closing price. Weights are a percentage of net asset value. Return is the unrealized price return in each security’s own currency and excludes currency effects.</p>` +
-    (Object.keys(C).length ? `<p>The coloured box around each ticker shows the author’s own level of conviction in that position, from 1 (highest) to 3. It describes the author’s view of their own holdings: it is not a recommendation to buy, nor an order in which to buy. The author holds all these shares and may sell them at any time, and some of them trade in small volumes, so prices can move sharply.</p>` : "") +
-    (Object.keys(T).length ? `<p><span class="fc-key">Columns shaded in blue are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, in the share’s own currency, and the upside is the gap between that target and the market price. <strong>Targets may never be reached, and may take years to be reached.</strong></p>` : "");
+    (Object.keys(C).length ? `<p>The coloured box around each ticker shows the author’s own level of <strong>conviction in that position, from 1 (highest) to 3</strong>. It describes the author’s view of their own holdings: it is not a recommendation to buy, <strong>nor an order in which to buy</strong>. The author holds all these shares and may sell them at any time, and some of them trade in small volumes, so prices can move sharply.</p>` : "") +
+    (Object.keys(T).length ? `<p><span class="fc-key">Columns shaded in blue are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, in the share’s own currency, and the upside is the gap between that target and the market price. <strong>Targets may take years to be reached, or may never be reached.</strong></p>` : "");
 }
 
 let mv = [], filter = "all";
