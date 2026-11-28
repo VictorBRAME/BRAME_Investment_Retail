@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#0f1b2d;--muted:#5a6678;--line:#e2e6ec;--accent:#1b4b7a;--bench:#9aa5b5;--bench2:#b8893a;--pos:#1d6b46;--neg:#a3352b}
+:root{--bg:#fff;--ink:#0f1b2d;--muted:#5a6678;--line:#e2e6ec;--accent:#1b4b7a;--bench:#9aa5b5;--bench2:#b8893a;--pos:#1d6b46;--neg:#a3352b;--fc:#5b3f99;--fc-bg:#f4f0fb}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "IBM Plex Sans",system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:72px 24px 48px}
@@ -64,6 +64,12 @@ th{text-align:left;font-weight:500;color:var(--muted);font-size:.85rem;border-bo
 td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}
 th.num,td.num{text-align:right}
 td.w{white-space:nowrap}
+/* forecast columns (price target, upside): own colour so they are not read as actual results */
+th.fc,td.fc{background:var(--fc-bg);color:var(--fc);padding-left:12px;padding-right:12px}
+th.fc{border-bottom-color:var(--fc)}
+th.fc small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
+td.fc{font-style:italic}
+.fc-key{color:var(--fc);font-weight:600}
 .buy{color:var(--pos);font-weight:600}
 .sell{color:var(--neg);font-weight:600}
 footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
@@ -106,7 +112,7 @@ footer p{margin:0 0 10px}
     <dl class="kpis" id="hstats"></dl>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Security</th><th>Exchange</th><th>Currency</th><th class="num">Weight</th><th class="num">Avg. cost</th><th class="num">Market price</th><th class="num">Return</th></tr></thead>
+        <thead><tr><th>Security</th><th>Exchange</th><th>Currency</th><th class="num">Weight</th><th class="num">Avg. cost</th><th class="num">Market price</th><th class="num">Return</th><th class="num fc"><small>Forecast</small>Target</th><th class="num fc"><small>Forecast</small>Upside</th></tr></thead>
         <tbody id="hold-body"></tbody>
       </table>
     </div>
@@ -224,9 +230,10 @@ footer p{margin:0 0 10px}
 
   <footer>
     <p><strong>Important information</strong></p>
-    <p>This site presents a personal portfolio held by its author, an individual investor, not a licensed adviser. It is published for information only. It is not investment advice, a recommendation, an offer or a solicitation to buy or sell any security, and it does not take into account anyone's personal situation. The views expressed are personal and do not represent those of any current or former employer.</p>
+    <p>This site presents a personal portfolio held by its author, an individual investor, not a licensed adviser. It is published for information only. It is not personalised investment advice, an offer or a solicitation to buy or sell any security, and it does not take into account anyone's personal situation. The views expressed are personal and do not represent those of any current or former employer.</p>
     <p><strong>Conflicts of interest.</strong> The author holds all positions shown and may buy or sell them at any time without notice. Trades and positions are published automatically on the day following execution, never before, subject to connection issues with the broker or other technical problems that may delay an update. The author receives no compensation from any company, broker or fund mentioned.</p>
     <p><strong>Risks.</strong> The portfolio is concentrated in a small number of stocks, and some of the companies it invests in may be less liquid. Their prices can move sharply and you may lose a large part of the capital invested. Performance is shown in USD while some holdings are quoted in other currencies, so exchange rates affect the results.</p>
+    <p><strong>Price targets.</strong> Price targets are the author's personal estimates of each company's value over a horizon of 12 to 24 months, based on the valuation criteria described in My vision: valuation multiples and free cash flow at conservative oil and gas prices. They were first published on Nov 27, 2026, may be revised at any time without notice, and may never be reached. A lower oil or gas price, higher taxes or a weaker balance sheet would lower them.</p>
     <p><strong>Performance.</strong> The track record started on Nov 2, 2026 and is too short to be meaningful. Past performance does not guarantee future results. Following this portfolio will not necessarily produce the same results, because of timing, fees, taxes and currency effects.</p>
     <p>Make your own decisions, and consult a licensed adviser if needed.</p>
   </footer>
@@ -326,10 +333,11 @@ document.querySelectorAll(".periods button").forEach(btn => btn.addEventListener
   if (perf) drawPerf();
 }));
 
-function renderHoldings(h) {
+function renderHoldings(h, tg) {
+  const T = (tg && tg.targets) || {};
   if (!h.positions.length) {
     $("#hstats").innerHTML = "";
-    $("#hold-body").innerHTML = `<tr><td colspan="7" class="muted">No positions yet.</td></tr>`;
+    $("#hold-body").innerHTML = `<tr><td colspan="9" class="muted">No positions yet.</td></tr>`;
     $("#hold-note").textContent = "";
     return;
   }
@@ -340,9 +348,11 @@ function renderHoldings(h) {
     <td>${esc(p.exchange)}</td><td>${esc(p.currency)}</td>
     <td class="w num">${nf(p.weight)}%</td>
     <td class="num">${nf(p.avg_cost, 2)}</td><td class="num">${nf(p.price, 2)}</td>
-    <td class="num ${p.return_pct >= 0 ? "pos" : "neg"}">${pct(p.return_pct)}</td></tr>`).join("") +
-    `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td></tr>`;
-  $("#hold-note").textContent = `As of ${fmtDate(h.updated)}. Market price is the closing price on that date. Weights are a percentage of net asset value. Return is the unrealized price return in each security’s own currency and excludes currency effects.`;
+    <td class="num ${p.return_pct >= 0 ? "pos" : "neg"}">${pct(p.return_pct)}</td>
+    ${T[p.ticker] ? `<td class="num fc">${nf(T[p.ticker], 2)}</td><td class="num fc">${pct((T[p.ticker] / p.price - 1) * 100)}</td>` : `<td class="fc"></td><td class="fc"></td>`}</tr>`).join("") +
+    `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td class="fc"></td><td class="fc"></td></tr>`;
+  $("#hold-note").innerHTML = `As of ${fmtDate(h.updated)}. Market price is the closing price on that date. Weights are a percentage of net asset value. Return is the unrealized price return in each security’s own currency and excludes currency effects.` +
+    (tg && tg.as_of ? ` <span class="fc-key">Columns in purple are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, set on ${fmtDate(tg.as_of)} in the share’s own currency, and the upside is the gap between that target and the market price. Targets may never be reached.` : "");
 }
 
 let mv = [], filter = "all";
@@ -363,8 +373,10 @@ document.querySelectorAll("#mv-filters button").forEach(btn => btn.addEventListe
 
 fetch("performance.json").then(r => r.json()).then(renderPerf)
   .catch(e => { console.error(e); $("#kpis").textContent = "Performance data is currently unavailable."; });
-fetch("holdings.json").then(r => r.json()).then(renderHoldings)
-  .catch(e => { console.error(e); $("#hold-body").innerHTML = `<tr><td colspan="7" class="muted">Holdings are currently unavailable.</td></tr>`; });
+Promise.all([fetch("holdings.json").then(r => r.json()),
+             fetch("targets.json").then(r => r.json()).catch(() => null)])
+  .then(([h, tg]) => renderHoldings(h, tg))
+  .catch(e => { console.error(e); $("#hold-body").innerHTML = `<tr><td colspan="9" class="muted">Holdings are currently unavailable.</td></tr>`; });
 fetch("movements.json").then(r => r.json()).then(d => { mv = d; renderMv(); })
   .catch(e => { console.error(e); $("#mv-body").innerHTML = `<tr><td colspan="4" class="muted">Movements are currently unavailable.</td></tr>`; });
 </script>

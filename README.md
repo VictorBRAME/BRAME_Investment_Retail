@@ -11,6 +11,7 @@ Only percentages and share prices are published: never quantities, amounts, acco
 | `performance.json` | daily cumulative returns (%) of the portfolio and both benchmarks |
 | `holdings.json` | current positions: weights (% of NAV), prices, returns |
 | `movements.json` | buys and sells |
+| `targets.json` | price targets by ticker, edited by hand (not touched by the bot) |
 | `scripts/settings.json` | base currency, benchmark names and Yahoo tickers |
 | `.github/workflows/daily-nav.yml` | the daily job |
 
