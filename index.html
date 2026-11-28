@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#0f1b2d;--muted:#5a6678;--line:#e2e6ec;--accent:#1b4b7a;--bench:#9aa5b5;--bench2:#b8893a;--pos:#1d6b46;--neg:#a3352b;--fc:#5b3f99;--fc-bg:#f4f0fb}
+:root{--bg:#fff;--ink:#0f1b2d;--muted:#5a6678;--line:#e2e6ec;--accent:#1b4b7a;--bench:#9aa5b5;--bench2:#b8893a;--pos:#1d6b46;--neg:#a3352b;--fc:#1b4b7a;--fc-bg:#eef2f7}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "IBM Plex Sans",system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:72px 24px 48px}
@@ -70,12 +70,15 @@ th.fc{border-bottom-color:var(--fc)}
 th.fc small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
 td.fc{font-style:italic}
 .fc-key{color:var(--fc);font-weight:600}
-/* conviction level: 1 = highest; one hue in three shades, deliberately not green/red */
-.cv{display:inline-block;min-width:1.9em;padding:1px 8px;border-radius:10px;font-weight:600;font-size:.85rem;text-align:center}
-.cv1{background:#1b4b7a;color:#fff}
-.cv2{background:#7f9fc0;color:#fff}
-.cv3{background:#dbe4ee;color:#1b4b7a}
-td.cvc{text-align:center}
+/* conviction level (1 = highest): a tinted box around the ticker, legend below the table.
+   Deliberately not green/red (buy/sell). */
+.tk{display:inline-block;padding:1px 7px;border-radius:5px;border:1px solid transparent}
+.cv1{background:rgba(27,75,122,.16);border-color:rgba(27,75,122,.45)}
+.cv2{background:rgba(184,137,58,.16);border-color:rgba(184,137,58,.5)}
+.cv3{background:rgba(90,102,120,.10);border-color:rgba(90,102,120,.35)}
+.cv-legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:14px}
+.cv-legend[hidden]{display:none}
+.cv-legend .tk{font-weight:600}
 .buy{color:var(--pos);font-weight:600}
 .sell{color:var(--neg);font-weight:600}
 footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
@@ -118,10 +121,11 @@ footer p{margin:0 0 10px}
     <dl class="kpis" id="hstats"></dl>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Security</th><th>Exchange</th><th>Currency</th><th class="num">Weight</th><th class="num">Avg. cost</th><th class="num">Market price</th><th class="num">Return</th><th class="num fc"><small>Forecast</small>Target</th><th class="num fc"><small>Forecast</small>Upside</th><th style="text-align:center"><small style="display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em">Author's view</small>Conviction</th></tr></thead>
+        <thead><tr><th>Security</th><th>Exchange</th><th>Currency</th><th class="num">Weight</th><th class="num">Avg. cost</th><th class="num">Market price</th><th class="num">Return</th><th class="num fc"><small>Forecast</small>Target</th><th class="num fc"><small>Forecast</small>Upside</th></tr></thead>
         <tbody id="hold-body"></tbody>
       </table>
     </div>
+    <p class="small cv-legend" id="cv-legend" hidden><span class="muted">Author’s conviction:</span> <span class="tk cv1">Level 1 · highest</span> <span class="tk cv2">Level 2</span> <span class="tk cv3">Level 3</span></p>
     <p class="muted small note" id="hold-note"></p>
   </section>
 
@@ -343,24 +347,24 @@ function renderHoldings(h, tg) {
   const T = (tg && tg.targets) || {}, C = (tg && tg.conviction) || {};
   if (!h.positions.length) {
     $("#hstats").innerHTML = "";
-    $("#hold-body").innerHTML = `<tr><td colspan="10" class="muted">No positions yet.</td></tr>`;
+    $("#hold-body").innerHTML = `<tr><td colspan="9" class="muted">No positions yet.</td></tr>`;
     $("#hold-note").textContent = "";
     return;
   }
   const P = h.positions, top3 = P.slice(0, 3).reduce((a, p) => a + p.weight, 0);
   $("#hstats").innerHTML = kpi("Positions", P.length, "") + kpi("Top 3 weight", nf(top3) + "%", "") + kpi("Cash", nf(h.cash) + "%", "");
   $("#hold-body").innerHTML = P.map(p => `<tr>
-    <td><strong>${esc(p.ticker)}</strong><br><span class="muted small">${esc(p.name)}${p.isin ? `<br>${esc(p.isin)}` : ""}</span></td>
+    <td><strong class="tk${C[p.ticker] ? " cv" + C[p.ticker] : ""}"${C[p.ticker] ? ` title="Author’s conviction: level ${C[p.ticker]} of 3"` : ""}>${esc(p.ticker)}</strong><br><span class="muted small">${esc(p.name)}${p.isin ? `<br>${esc(p.isin)}` : ""}</span></td>
     <td>${esc(p.exchange)}</td><td>${esc(p.currency)}</td>
     <td class="w num">${nf(p.weight)}%</td>
     <td class="num">${nf(p.avg_cost, 2)}</td><td class="num">${nf(p.price, 2)}</td>
     <td class="num ${p.return_pct >= 0 ? "pos" : "neg"}">${pct(p.return_pct)}</td>
-    ${T[p.ticker] ? `<td class="num fc">${nf(T[p.ticker], 2)}</td><td class="num fc">${pct((T[p.ticker] / p.price - 1) * 100)}</td>` : `<td class="fc"></td><td class="fc"></td>`}
-    <td class="cvc">${C[p.ticker] ? `<span class="cv cv${C[p.ticker]}" title="Conviction level ${C[p.ticker]} of 3">${C[p.ticker]}</span>` : ""}</td></tr>`).join("") +
-    `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td class="fc"></td><td class="fc"></td><td></td></tr>`;
+    ${T[p.ticker] ? `<td class="num fc">${nf(T[p.ticker], 2)}</td><td class="num fc">${pct((T[p.ticker] / p.price - 1) * 100)}</td>` : `<td class="fc"></td><td class="fc"></td>`}</tr>`).join("") +
+    `<tr><td><strong>Cash</strong></td><td></td><td></td><td class="w num">${nf(h.cash)}%</td><td></td><td></td><td></td><td></td><td></td></tr>`;
+  $("#cv-legend").hidden = !Object.keys(C).length;
   $("#hold-note").innerHTML = `As of ${fmtDate(h.updated)}. Market price is the closing price on that date. Weights are a percentage of net asset value. Return is the unrealized price return in each security’s own currency and excludes currency effects.` +
-    (tg && tg.as_of ? ` <span class="fc-key">Columns in purple are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, set on ${fmtDate(tg.as_of)} in the share’s own currency, and the upside is the gap between that target and the market price. Targets may never be reached.` : "") +
-    (Object.keys(C).length ? ` <strong>Conviction</strong> is the author’s own level of conviction in each position, from 1 (highest) to 3. It describes the author’s view of their own holdings: it is not a recommendation to buy, nor an order in which to buy. The author holds all these shares and may sell them at any time, and some of them trade in small volumes, so prices can move sharply.` : "");
+    (tg && tg.as_of ? ` <span class="fc-key">Columns shaded in blue are forecasts, not results:</span> the target is the author’s personal estimate of each share’s value, set on ${fmtDate(tg.as_of)} in the share’s own currency, and the upside is the gap between that target and the market price. Targets may never be reached.` : "") +
+    (Object.keys(C).length ? ` The coloured box around each ticker shows the author’s own level of conviction in that position, from 1 (highest) to 3. It describes the author’s view of their own holdings: it is not a recommendation to buy, nor an order in which to buy. The author holds all these shares and may sell them at any time, and some of them trade in small volumes, so prices can move sharply.` : "");
 }
 
 let mv = [], filter = "all";
@@ -384,7 +388,7 @@ fetch("performance.json").then(r => r.json()).then(renderPerf)
 Promise.all([fetch("holdings.json").then(r => r.json()),
              fetch("targets.json").then(r => r.json()).catch(() => null)])
   .then(([h, tg]) => renderHoldings(h, tg))
-  .catch(e => { console.error(e); $("#hold-body").innerHTML = `<tr><td colspan="10" class="muted">Holdings are currently unavailable.</td></tr>`; });
+  .catch(e => { console.error(e); $("#hold-body").innerHTML = `<tr><td colspan="9" class="muted">Holdings are currently unavailable.</td></tr>`; });
 fetch("movements.json").then(r => r.json()).then(d => { mv = d; renderMv(); })
   .catch(e => { console.error(e); $("#mv-body").innerHTML = `<tr><td colspan="4" class="muted">Movements are currently unavailable.</td></tr>`; });
 </script>
